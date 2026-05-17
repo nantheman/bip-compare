@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BI Publisher Comparator</title>
+  <style>
+    :root {
+      --bg: #f7f9fc;
+      --surface: #ffffff;
+      --surface-alt: #eef2f8;
+      --border: #d6dbe3;
+      --text: #1a2233;
+      --text-muted: #5a6577;
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+      --accent-fg: #ffffff;
+      --side1-accent: #0ea5e9;
+      --side2-accent: #ec4899;
+      --report-bg: #1e1e2e;
+      --report-fg: #d4d4dc;
+      --code-bg: rgba(0,0,0,0.06);
+      --shadow: 0 1px 3px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.04);
+      color-scheme: light;
+    }
+    :root[data-theme="dark"] {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface-alt: #232734;
+      --border: #2f3445;
+      --text: #e6e8ef;
+      --text-muted: #9aa3b8;
+      --accent: #818cf8;
+      --accent-hover: #a5b0fb;
+      --accent-fg: #0f1117;
+      --side1-accent: #38bdf8;
+      --side2-accent: #f472b6;
+      --report-bg: #0a0c12;
+      --report-fg: #d4d4dc;
+      --code-bg: rgba(255,255,255,0.08);
+      --shadow: 0 1px 3px rgba(0,0,0,0.3), 0 4px 12px rgba(0,0,0,0.25);
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+      margin: 0;
+      padding: 2rem 1rem;
+      line-height: 1.5;
+      background: var(--bg);
+      color: var(--text);
+      transition: background 0.2s, color 0.2s;
+    }
+    .container { max-width: 1100px; margin: 0 auto; }
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+    h1 {
+      margin: 0 0 0.25rem;
+      background: linear-gradient(135deg, var(--accent), var(--side2-accent));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      font-weight: 700;
+    }
+    .subtitle { color: var(--text-muted); margin: 0 0 1rem; }
+    .theme-toggle {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 0.4rem 0.9rem;
+      font-size: 0.85rem;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      flex-shrink: 0;
+    }
+    .theme-toggle:hover { background: var(--surface-alt); }
+    .inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin: 1.5rem 0;
+    }
+    @media (max-width: 700px) {
+      .inputs { grid-template-columns: 1fr; }
+      .header-row { flex-direction: column-reverse; align-items: stretch; }
+    }
+    .side {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.1rem;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+    .side::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--side-color, var(--accent));
+    }
+    .side[data-side="1"] { --side-color: var(--side1-accent); }
+    .side[data-side="2"] { --side-color: var(--side2-accent); }
+    .side h2 {
+      margin: 0 0 0.75rem;
+      font-size: 0.95rem;
+      color: var(--side-color);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 600;
+    }
+    label {
+      display: block;
+      margin-bottom: 0.7rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    input[type=text], input[type=file] {
+      width: 100%;
+      padding: 0.5rem 0.6rem;
+      margin-top: 0.3rem;
+      font-size: 0.95rem;
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: inherit;
+    }
+    input[type=text]:focus, input[type=file]:focus {
+      outline: 2px solid var(--side-color, var(--accent));
+      outline-offset: 1px;
+      border-color: transparent;
+    }
+    input[type=file]::file-selector-button {
+      background: var(--side-color, var(--accent));
+      color: var(--accent-fg);
+      border: 0;
+      border-radius: 4px;
+      padding: 0.3rem 0.7rem;
+      margin-right: 0.6rem;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+    .controls {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+    button {
+      padding: 0.55rem 1.1rem;
+      font-size: 0.95rem;
+      cursor: pointer;
+      border: 0;
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-radius: 6px;
+      font-weight: 600;
+      transition: background 0.15s, transform 0.05s;
+    }
+    button:hover:not(:disabled) { background: var(--accent-hover); }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    #runBtn {
+      background: linear-gradient(135deg, var(--accent), var(--side2-accent));
+    }
+    #runBtn:hover:not(:disabled) { filter: brightness(1.1); }
+    #status {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    #status::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+    #status[data-state="ready"]::before { background: #10b981; }
+    #status[data-state="running"]::before { background: #f59e0b; animation: pulse 1s infinite; }
+    #status[data-state="error"]::before { background: #ef4444; }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+    #report {
+      background: var(--report-bg);
+      color: var(--report-fg);
+      padding: 1.1rem;
+      border-radius: 8px;
+      white-space: pre-wrap;
+      font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+      font-size: 0.85rem;
+      min-height: 220px;
+      max-height: 70vh;
+      overflow: auto;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .download-row {
+      margin-top: 1rem;
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .download-row button {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .download-row button:hover:not(:disabled) {
+      background: var(--surface-alt);
+      border-color: var(--accent);
+    }
+    footer {
+      margin-top: 2rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    code {
+      background: var(--code-bg);
+      padding: 0.1em 0.35em;
+      border-radius: 3px;
+      font-size: 0.9em;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+  <div class="header-row">
+    <div>
+      <h1>BI Publisher Comparator</h1>
+      <p class="subtitle">
+        Compare Oracle Fusion BI Publisher <code>.xdrz</code> or <code>.xdmz</code> files.
+        Runs entirely in your browser &mdash; nothing is uploaded to a server.
+      </p>
+    </div>
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle dark mode">
+      <span id="themeIcon">🌙</span> <span id="themeLabel">Dark</span>
+    </button>
+  </div>
+
+  <div class="inputs">
+    <div class="side" data-side="1">
+      <h2>Side 1</h2>
+      <label>
+        Label
+        <input type="text" id="label1" value="Side1" />
+      </label>
+      <label>
+        File
+        <input type="file" id="file1" accept=".xdrz,.xdmz" />
+      </label>
+    </div>
+    <div class="side" data-side="2">
+      <h2>Side 2</h2>
+      <label>
+        Label
+        <input type="text" id="label2" value="Side2" />
+      </label>
+      <label>
+        File
+        <input type="file" id="file2" accept=".xdrz,.xdmz" />
+      </label>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="runBtn" disabled>Compare</button>
+    <span id="status">Loading Python runtime&hellip;</span>
+  </div>
+
+  <div id="report"></div>
+
+  <div class="download-row" id="downloads"></div>
+
+  <footer>
+    Powered by Pyodide &amp; JSZip. First load downloads ~10&nbsp;MB of the Python runtime.
+  </footer>
+  </div><!-- /.container -->
+
+
+
+  <script type="text/python" id="compare-py">
+"""
+Web-adapted version of catcomp2.py.
+
+Same extraction/diff logic as the CLI script, but:
+  - Entry point `run_comparison` takes two file paths and two labels.
+  - stdout is captured into a string and returned.
+  - Extracted SQL/RTF artifacts are written under a caller-supplied save root,
+    one subdirectory per label, so the host can zip each side for download.
+"""
+
+import os
+import io
+import sys
+import zipfile
+import xml.etree.ElementTree as ET
+import difflib
+import tempfile
+import re
+from pathlib import Path
+from typing import Dict
+
+
+def normalize_sql(sql: str) -> str:
+    if not sql:
+        return ""
+    lines = [line.strip() for line in sql.splitlines() if line.strip()]
+    return '\n'.join(re.sub(r'\s+', ' ', line) for line in lines)
+
+
+def clean_model_name(stem: str) -> str:
+    return stem[:-11] if stem.lower().endswith('_data_model') else stem
+
+
+def clean_report_name(stem: str) -> str:
+    return stem[:-7] if stem.lower().endswith('_report') else stem
+
+
+def extract_sql_from_xdmz(xdmz_path: Path) -> Dict[str, str]:
+    sql_dict: Dict[str, str] = {}
+    with tempfile.TemporaryDirectory() as tmp:
+        with zipfile.ZipFile(xdmz_path, 'r') as z:
+            z.extractall(tmp)
+
+        xml_files = list(Path(tmp).rglob("*.[xX][dD][mM]")) + list(Path(tmp).rglob("*.xml"))
+        if not xml_files:
+            return sql_dict
+
+        xml_file = xml_files[0]
+
+        try:
+            tree = ET.parse(xml_file)
+            root = tree.getroot()
+        except Exception as e:
+            print(f"  Failed to parse {xdmz_path.name}: {e}")
+            return sql_dict
+
+        ns = {'xp': 'http://xmlns.oracle.com/oxp/xmlp'}
+
+        for ds in root.findall(".//xp:dataSet", ns):
+            name = ds.get('name') or "Main_DataSet"
+            sql_elem = ds.find("xp:sql", ns)
+            if sql_elem is not None:
+                sql_text = ''.join(sql_elem.itertext()).strip()
+                if sql_text:
+                    sql_dict[name] = sql_text
+
+        for vs in root.findall(".//xp:valueSet", ns):
+            vs_id = vs.get('id')
+            if vs_id:
+                sql_elem = vs.find("xp:sql", ns)
+                if sql_elem is not None:
+                    sql_text = ''.join(sql_elem.itertext()).strip()
+                    if sql_text:
+                        sql_dict[f"LOV_{vs_id}"] = sql_text
+
+    return sql_dict
+
+
+def save_sql_files(sql_dict: Dict[str, str], base_save: Path, side_name: str, model_name: str) -> None:
+    clean_model = clean_model_name(model_name)
+    sql_dir = base_save / side_name / clean_model / "Data_Model"
+    sql_dir.mkdir(parents=True, exist_ok=True)
+
+    for qname, sql_text in sql_dict.items():
+        safe_q = re.sub(r'[^a-zA-Z0-9_-]', '_', qname)
+        sql_file = sql_dir / f"{safe_q}.sql"
+        with open(sql_file, 'w', encoding='utf-8') as f:
+            f.write(sql_text.rstrip() + '\n')
+        print(f"  Saved SQL: {side_name}/{clean_model}/Data_Model/{safe_q}.sql")
+
+
+def compare_sql_between_models(sql1, sql2, label1, label2) -> None:
+    print("\n" + "=" * 70)
+    print("Comparing Data Model SQL Statements")
+    print("=" * 70)
+
+    all_models = sorted(set(sql1) | set(sql2))
+
+    for model in all_models:
+        print(f"\nData Model: {model}")
+
+        q1 = sql1.get(model, {})
+        q2 = sql2.get(model, {})
+
+        common = set(q1) & set(q2)
+        only1 = sorted(set(q1) - set(q2))
+        only2 = sorted(set(q2) - set(q1))
+
+        if only1:
+            print(f"  Queries only in {label1} ({len(only1)}):")
+            for q in only1:
+                print(f"    - {q}")
+
+        if only2:
+            print(f"  Queries only in {label2} ({len(only2)}):")
+            for q in only2:
+                print(f"    - {q}")
+
+        for qname in sorted(common):
+            norm1 = normalize_sql(q1[qname])
+            norm2 = normalize_sql(q2[qname])
+
+            if norm1 == norm2:
+                print(f"  ✓ {qname}")
+                continue
+
+            print(f"\n  Differences in {qname}")
+            print("-" * 70)
+
+            diff = difflib.unified_diff(
+                norm1.splitlines(keepends=True),
+                norm2.splitlines(keepends=True),
+                fromfile=f"{label1}/{model}/{qname}",
+                tofile=f"{label2}/{model}/{qname}",
+                lineterm=""
+            )
+            print(''.join(diff))
+
+
+def extract_bip_fields_from_rtf(content: str):
+    patterns = [r'\$\{([^}]+)\}', r'<\?([^?]+)\?>', r'<\?=(.*?)\?>', r'<\?([^?]*?)\?>']
+    fields = set()
+    for pattern in patterns:
+        for match in re.finditer(pattern, content, re.DOTALL | re.IGNORECASE):
+            expr = match.group(1).strip()
+            if expr:
+                field = expr.split('.')[-1].strip()
+                if len(field) > 1:
+                    fields.add(field)
+    return fields
+
+
+def process_xdoz(xdoz_path: Path, base_save: Path, side_name: str) -> None:
+    report_stem = xdoz_path.stem
+    clean_name = clean_report_name(report_stem)
+    report_dir = base_save / side_name / clean_name / "Report"
+    report_dir.mkdir(parents=True, exist_ok=True)
+
+    txt_path = report_dir / f"{clean_name}.txt"
+
+    with tempfile.TemporaryDirectory() as tmp:
+        with zipfile.ZipFile(xdoz_path, 'r') as z:
+            z.extractall(tmp)
+
+        rtf_files = [Path(root) / f for root, _, fs in os.walk(tmp) for f in fs if f.lower().endswith('.rtf')]
+
+        if not rtf_files:
+            print(f"  No RTF layouts in {report_stem}.xdoz")
+            return
+
+        all_fields = set()
+        for rtf in rtf_files:
+            try:
+                with open(rtf, 'r', encoding='utf-8', errors='ignore') as f:
+                    content = f.read()
+                fields = extract_bip_fields_from_rtf(content)
+                all_fields.update(fields)
+                print(f"  {rtf.name:36} → {len(fields):3} fields")
+            except Exception:
+                pass
+
+        if all_fields:
+            with open(txt_path, 'w', encoding='utf-8') as f:
+                f.write("# BI Publisher fields extracted from RTF layouts\n")
+                f.write(f"# Report: {report_stem}.xdoz\n")
+                f.write(f"# Clean name: {clean_name}\n")
+                f.write(f"# Unique fields: {len(all_fields)}\n\n")
+                for field in sorted(all_fields):
+                    f.write(f"{field}\n")
+            print(f"  → Saved: {side_name}/{clean_name}/Report/{clean_name}.txt")
+
+
+def compare_fields_txt(base_save: Path, label1: str, label2: str) -> None:
+    dir1 = base_save / label1
+    dir2 = base_save / label2
+
+    if not dir1.exists() or not dir2.exists():
+        return
+
+    reports1 = {d.name for d in dir1.iterdir() if d.is_dir() and (d / "Report").is_dir()}
+    reports2 = {d.name for d in dir2.iterdir() if d.is_dir() and (d / "Report").is_dir()}
+
+    common = sorted(reports1 & reports2)
+
+    if not common:
+        return
+
+    print("\n" + "=" * 70)
+    print("Comparing BI Publisher RTF Fields Lists")
+    print("=" * 70)
+
+    for rep in common:
+        txt1 = dir1 / rep / "Report" / f"{rep}.txt"
+        txt2 = dir2 / rep / "Report" / f"{rep}.txt"
+
+        if not txt1.is_file() or not txt2.is_file():
+            continue
+
+        print(f"\nReport: {rep}")
+
+        try:
+            with open(txt1, 'r', encoding='utf-8') as f:
+                lines1 = [l.strip() for l in f if l.strip() and not l.startswith('#')]
+            with open(txt2, 'r', encoding='utf-8') as f:
+                lines2 = [l.strip() for l in f if l.strip() and not l.startswith('#')]
+
+            set1 = set(lines1)
+            set2 = set(lines2)
+
+            only1 = sorted(set1 - set2)
+            only2 = sorted(set2 - set1)
+
+            if not only1 and not only2:
+                print("  ✓ Identical field lists")
+                continue
+
+            print("  Differences:")
+            if only1:
+                print(f"    Only in {label1} ({len(only1)}):")
+                for item in only1:
+                    print(f"      - {item}")
+            if only2:
+                print(f"    Only in {label2} ({len(only2)}):")
+                for item in only2:
+                    print(f"      - {item}")
+
+        except Exception:
+            pass
+
+
+def print_and_save_side_tree(base_save: Path, side_name: str) -> None:
+    side_dir = base_save / side_name
+    if not side_dir.exists():
+        return
+
+    print(f"\nTree for {side_name}:")
+
+    def walk_and_collect(root: Path, prefix: str = "", lines=None):
+        if lines is None:
+            lines = []
+        items = sorted(root.iterdir())
+        for i, item in enumerate(items):
+            is_last = i == len(items) - 1
+            item_prefix = "└── " if is_last else "├── "
+            line = f"{prefix}{item_prefix}{item.name}"
+            lines.append(line)
+            print(line)
+            if item.is_dir():
+                new_prefix = prefix + ("    " if is_last else "│   ")
+                walk_and_collect(item, new_prefix, lines)
+        return lines
+
+    tree_lines = [f"Root: {side_dir}"]
+    walk_and_collect(side_dir, "", tree_lines)
+
+    tree_file = side_dir / "filetree.txt"
+    with open(tree_file, 'w', encoding='utf-8') as f:
+        f.write("\n".join(tree_lines) + "\n")
+    print(f"  Created: {side_name}/filetree.txt")
+
+
+def _process_one_side(zip_file: Path, label: str, base_save: Path, sql_store: Dict[str, Dict[str, str]]) -> None:
+    print(f"  Processing {zip_file.name} from {label}")
+    filename = zip_file.name
+    file_stem = zip_file.stem
+
+    with tempfile.TemporaryDirectory() as tmp_root:
+        with zipfile.ZipFile(zip_file, 'r') as z:
+            z.extractall(tmp_root)
+
+        if filename.lower().endswith('.xdmz'):
+            model_sql = extract_sql_from_xdmz(zip_file)
+            sql_store[file_stem] = model_sql
+            if model_sql:
+                save_sql_files(model_sql, base_save, label, file_stem)
+        else:
+            dm_dir = Path(tmp_root) / "DATA_MODELS"
+            if dm_dir.is_dir():
+                for xdmz_p in dm_dir.glob("*.xdmz"):
+                    model_stem = xdmz_p.stem
+                    model_sql = extract_sql_from_xdmz(xdmz_p)
+                    sql_store[model_stem] = model_sql
+                    save_sql_files(model_sql, base_save, label, model_stem)
+
+            for root, _, files in os.walk(tmp_root):
+                for fname in files:
+                    if fname.lower().endswith('.xdoz'):
+                        full_path = Path(root) / fname
+                        process_xdoz(full_path, base_save, label)
+
+
+def run_comparison(file1_path: str, label1: str, file2_path: str, label2: str, save_root: str) -> str:
+    """Run the full comparison; return captured stdout as a string."""
+    buf = io.StringIO()
+    old_stdout = sys.stdout
+    sys.stdout = buf
+    try:
+        file1 = Path(file1_path)
+        file2 = Path(file2_path)
+        base_save = Path(save_root)
+        base_save.mkdir(parents=True, exist_ok=True)
+
+        bar = "═" * 70
+        print(f"\n{bar}")
+        print("Processing comparison")
+        print(f"Side 1: {file1.name}  →  {label1}")
+        print(f"Side 2: {file2.name}  →  {label2}")
+        print(f"{bar}\n")
+
+        sql1: Dict[str, Dict[str, str]] = {}
+        sql2: Dict[str, Dict[str, str]] = {}
+
+        if file1.is_file():
+            _process_one_side(file1, label1, base_save, sql1)
+        else:
+            print(f"  (side 1 file missing: {file1})")
+
+        if file2.is_file():
+            _process_one_side(file2, label2, base_save, sql2)
+        else:
+            print(f"  (side 2 file missing: {file2})")
+
+        compare_sql_between_models(sql1, sql2, label1, label2)
+        compare_fields_txt(base_save, label1, label2)
+        print_and_save_side_tree(base_save, label1)
+        print_and_save_side_tree(base_save, label2)
+    finally:
+        sys.stdout = old_stdout
+    return buf.getvalue()
+
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+  <script>
+    "use strict";
+
+    // Theme toggle (persists in localStorage; defaults to OS preference)
+    (function setupTheme() {
+      const root = document.documentElement;
+      const btn = document.getElementById("themeToggle");
+      const icon = document.getElementById("themeIcon");
+      const lbl = document.getElementById("themeLabel");
+      const stored = localStorage.getItem("catcomp-theme");
+      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const initial = stored || (prefersDark ? "dark" : "light");
+      apply(initial);
+      btn.addEventListener("click", () => {
+        const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        localStorage.setItem("catcomp-theme", next);
+        apply(next);
+      });
+      function apply(theme) {
+        root.setAttribute("data-theme", theme);
+        const dark = theme === "dark";
+        icon.textContent = dark ? "☀️" : "🌙";
+        lbl.textContent = dark ? "Light" : "Dark";
+      }
+    })();
+
+    function setStatus(text, state) {
+      const el = document.getElementById("status");
+      el.textContent = text;
+      if (state) el.setAttribute("data-state", state);
+      else el.removeAttribute("data-state");
+    }
+
+    const statusEl = document.getElementById("status");
+    const runBtn = document.getElementById("runBtn");
+    const reportEl = document.getElementById("report");
+    const downloadsEl = document.getElementById("downloads");
+
+    let pyodide = null;
+
+    function sanitizeLabel(s) {
+      const cleaned = (s || "").replace(/[^A-Za-z0-9_.-]/g, "_").replace(/_+/g, "_").replace(/^_+|_+$/g, "");
+      return cleaned || "Side";
+    }
+
+    async function init() {
+      try {
+        if (typeof loadPyodide !== "function") {
+          throw new Error("Pyodide script did not load from CDN (check network / CSP).");
+        }
+        setStatus("Loading Python runtime (~10 MB)…", "running");
+        pyodide = await loadPyodide();
+
+        const pySource = document.getElementById("compare-py").textContent;
+        pyodide.FS.mkdirTree("/app");
+        pyodide.FS.writeFile("/app/compare.py", pySource);
+        pyodide.runPython("import sys\nif '/app' not in sys.path:\n    sys.path.insert(0, '/app')\nimport compare\n");
+
+        setStatus("Ready.", "ready");
+        runBtn.disabled = false;
+      } catch (e) {
+        setStatus("Failed to load Python runtime: " + e.message, "error");
+        console.error(e);
+      }
+    }
+
+    runBtn.addEventListener("click", async () => {
+      const file1 = document.getElementById("file1").files[0];
+      const file2 = document.getElementById("file2").files[0];
+      const rawLabel1 = document.getElementById("label1").value.trim();
+      const rawLabel2 = document.getElementById("label2").value.trim();
+
+      if (!file1 || !file2) {
+        alert("Please pick a file for both sides.");
+        return;
+      }
+
+      const label1 = sanitizeLabel(rawLabel1);
+      const label2 = sanitizeLabel(rawLabel2);
+      if (label1 === label2) {
+        alert("Labels must be different (after sanitization).");
+        return;
+      }
+
+      runBtn.disabled = true;
+      setStatus("Running comparison…", "running");
+      reportEl.textContent = "";
+      downloadsEl.innerHTML = "";
+
+      try {
+        pyodide.runPython(
+          "import shutil, os\n" +
+          "for d in ('/work', '/save'):\n" +
+          "    if os.path.isdir(d):\n" +
+          "        shutil.rmtree(d)\n" +
+          "    os.makedirs(d, exist_ok=True)\n"
+        );
+
+        const f1Bytes = new Uint8Array(await file1.arrayBuffer());
+        const f2Bytes = new Uint8Array(await file2.arrayBuffer());
+        const f1Path = "/work/" + file1.name;
+        const f2Path = "/work/" + file2.name;
+        pyodide.FS.writeFile(f1Path, f1Bytes);
+        pyodide.FS.writeFile(f2Path, f2Bytes);
+
+        pyodide.globals.set("p_file1", f1Path);
+        pyodide.globals.set("p_file2", f2Path);
+        pyodide.globals.set("p_label1", label1);
+        pyodide.globals.set("p_label2", label2);
+
+        const report = pyodide.runPython(
+          "compare.run_comparison(p_file1, p_label1, p_file2, p_label2, '/save')"
+        );
+
+        reportEl.textContent = report || "(no output)";
+
+        for (const label of [label1, label2]) {
+          const blob = await buildSideZip(label);
+          if (blob) addZipDownload(label, blob);
+        }
+        addReportDownload(report);
+
+        setStatus("Done.", "ready");
+      } catch (e) {
+        setStatus("Error: " + e.message, "error");
+        reportEl.textContent = (reportEl.textContent ? reportEl.textContent + "\n\n" : "") + String(e);
+        console.error(e);
+      } finally {
+        runBtn.disabled = false;
+      }
+    });
+
+    function dirExists(path) {
+      try {
+        const stat = pyodide.FS.stat(path);
+        return pyodide.FS.isDir(stat.mode);
+      } catch {
+        return false;
+      }
+    }
+
+    async function buildSideZip(label) {
+      const root = "/save/" + label;
+      if (!dirExists(root)) return null;
+
+      const zip = new JSZip();
+      let fileCount = 0;
+
+      const walk = (dir, rel) => {
+        const entries = pyodide.FS.readdir(dir).filter((e) => e !== "." && e !== "..");
+        for (const name of entries) {
+          const full = dir + "/" + name;
+          const relPath = rel ? rel + "/" + name : name;
+          const stat = pyodide.FS.stat(full);
+          if (pyodide.FS.isDir(stat.mode)) {
+            walk(full, relPath);
+          } else {
+            const data = pyodide.FS.readFile(full);
+            zip.file(relPath, data);
+            fileCount++;
+          }
+        }
+      };
+
+      walk(root, "");
+      if (fileCount === 0) return null;
+      return await zip.generateAsync({ type: "blob" });
+    }
+
+    function addZipDownload(label, blob) {
+      const url = URL.createObjectURL(blob);
+      const btn = document.createElement("button");
+      btn.textContent = "Download " + label + " extracted (.zip)";
+      btn.addEventListener("click", () => {
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = label + "_extracted.zip";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      });
+      downloadsEl.appendChild(btn);
+    }
+
+    function addReportDownload(text) {
+      const blob = new Blob([text || ""], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const btn = document.createElement("button");
+      btn.textContent = "Download report (.txt)";
+      btn.addEventListener("click", () => {
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "comparison_report.txt";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      });
+      downloadsEl.appendChild(btn);
+    }
+
+    init();
+  </script>
+</body>
+</html>
