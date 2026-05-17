@@ -586,7 +586,9 @@ def _process_one_side(zip_file: Path, label: str, base_save: Path, sql_store: Di
 
         if filename.lower().endswith('.xdmz'):
             model_sql = extract_sql_from_xdmz(zip_file)
-            sql_store[file_stem] = model_sql
+            # Normalize key so two .xdmz files with different filenames still
+            # line up for SQL comparison. Saved tree still uses the original stem.
+            sql_store["DataModel"] = model_sql
             if model_sql:
                 save_sql_files(model_sql, base_save, label, file_stem)
         else:
@@ -747,10 +749,14 @@ def run_comparison(file1_path: str, label1: str, file2_path: str, label2: str, s
           "    os.makedirs(d, exist_ok=True)\n"
         );
 
+        // Isolate each side in its own subdirectory so two uploads with the
+        // same filename (a common case) don't overwrite each other.
         const f1Bytes = new Uint8Array(await file1.arrayBuffer());
         const f2Bytes = new Uint8Array(await file2.arrayBuffer());
-        const f1Path = "/work/" + file1.name;
-        const f2Path = "/work/" + file2.name;
+        pyodide.FS.mkdirTree("/work/1");
+        pyodide.FS.mkdirTree("/work/2");
+        const f1Path = "/work/1/" + file1.name;
+        const f2Path = "/work/2/" + file2.name;
         pyodide.FS.writeFile(f1Path, f1Bytes);
         pyodide.FS.writeFile(f2Path, f2Bytes);
 
